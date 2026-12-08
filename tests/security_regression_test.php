@@ -63,6 +63,8 @@ final class security_regression_test extends advanced_testcase {
      * @runInSeparateProcess
      */
     public function test_search_excludes_stored_answer_metadata(): void {
+        global $USER;
+
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
         $student = $this->getDataGenerator()->create_and_enrol($course, "student");
@@ -80,10 +82,15 @@ final class security_regression_test extends advanced_testcase {
             "data3" => '{"answer":"private_answer_token"}',
         ]);
         $this->setUser($student);
-        $_POST["sesskey"] = sesskey();
-        $this->assertCount(0, api::search_contents($bookflow->id, "private_option_token"));
-        $this->assertCount(0, api::search_contents($bookflow->id, "private_answer_token"));
-        $this->assertCount(1, api::search_contents($bookflow->id, "Visible explanation"));
+        // This test calls the external API directly, without an HTTP request.
+        $USER->ignoresesskey = true;
+        try {
+            $this->assertCount(0, api::search_contents($bookflow->id, "private_option_token"));
+            $this->assertCount(0, api::search_contents($bookflow->id, "private_answer_token"));
+            $this->assertCount(1, api::search_contents($bookflow->id, "Visible explanation"));
+        } finally {
+            unset($USER->ignoresesskey);
+        }
     }
 
     /**
