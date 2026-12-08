@@ -23,6 +23,7 @@
  */
 
 namespace mod_bookflow\event;
+
 use Override;
 
 /**
